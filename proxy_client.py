@@ -6,11 +6,10 @@ import requests
 
 BASE = 'https://api.proxyapi.ru/v1'
 CHAT_MODEL = 'openai/gpt-4.1-mini'
-OLD_MODEL = 'anthropic/claude-sonnet-4-5'
-ALTERNATIVE = 'anthropic/claude-sonnet-4-6'
+THINKING_MODEL = 'anthropic/claude-sonnet-5-5'
 CHAT_CAP = 128
-THINK_CAP = 1280
-BUDGET = 1024
+THINK_CAP = 1024
+THINKING_EFFORT = 'low'
 SYSTEM = 'Отвечай кратко и ясно на языке пользователя.'
 
 
@@ -26,7 +25,7 @@ class Reply:
     output_tokens: int | None
     reasoning_tokens: int | None
     thinking_blocks: int | None
-    budget: int | None
+    effort: str | None
     cost: Decimal | None
     truncated: bool
 
@@ -76,15 +75,12 @@ def parse_response(payload, headers, thinking, seconds):
     if cost is None:
         cost = _cost(headers.get('X-Cost-Rub') or headers.get('x-cost-rub'))
     return Reply(text.strip(), seconds, _count(input_tokens), _count(output_tokens), _count(reasoning),
-                 count, BUDGET if thinking else None, cost, truncated)
+                 count, THINKING_EFFORT if thinking else None, cost, truncated)
 
 
 class ProxyClient:
-    def __init__(self, key, thinking_model=OLD_MODEL, session=None):
-        if thinking_model not in (OLD_MODEL, ALTERNATIVE):
-            raise ValueError('VP06_THINKING_MODEL: допустимы только Sonnet 4.5 или Sonnet 4.6.')
+    def __init__(self, key, session=None):
         self.key = key
-        self.thinking_model = thinking_model
         self.session = session if session is not None else requests.Session()
 
     def __enter__(self):
@@ -94,14 +90,15 @@ class ProxyClient:
         self.session.close()
 
     def ask(self, messages, *, mode):
-        headers = {'Authorization': f'Bearer {self.key}'}
         if mode == 'thinking':
             path = '/messages'
-            headers['anthropic-version'] = '2023-06-01'
-            body = {'model': self.thinking_model, 'system': SYSTEM, 'messages': messages,
-                    'max_tokens': THINK_CAP, 'thinking': {'type': 'enabled', 'budget_tokens': BUDGET}}
+            headers = {'X-API-Key': self.key, 'anthropic-version': '2023-06-01'}
+            body = {'model': THINKING_MODEL, 'system': SYSTEM, 'messages': messages,
+                    'max_tokens': THINK_CAP, 'thinking': {'type': 'adaptive'},
+                    'output_config': {'effort': THINKING_EFFORT}}
         elif mode == 'chat':
             path = '/chat/completions'
+            headers = {'Authorization': f'Bearer {self.key}'}
             body = {'model': CHAT_MODEL, 'messages': [{'role': 'system', 'content': SYSTEM}, *messages],
                     'max_completion_tokens': CHAT_CAP}
         else:
