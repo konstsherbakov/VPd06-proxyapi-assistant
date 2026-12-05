@@ -1,6 +1,6 @@
 # VPd06 — консольный ассистент ProxyAPI
 
-Два режима используют одну локальную историю и базовый адрес `https://api.proxyapi.ru/v1`: `chat` — [GPT‑4.1 mini](https://proxyapi.ru/models/openai/gpt-4.1-mini), `openai/gpt-4.1-mini`, через `/chat/completions`; `thinking` — [Claude Sonnet 5.5](https://proxyapi.ru/models/anthropic/claude-sonnet-5-5), `anthropic/claude-sonnet-5-5`, через [Anthropic Messages](https://proxyapi.ru/docs/messages) (`/messages`). Автоматической подмены моделей нет.
+Два режима используют одну локальную историю и базовый адрес `https://api.proxyapi.ru/v1`: `chat` — [GPT‑4.1 mini](https://proxyapi.ru/models/openai/gpt-4.1-mini), `openai/gpt-4.1-mini`, через `/chat/completions`; `thinking` — [Claude Sonnet 5.5](https://proxyapi.ru/models/anthropic/claude-sonnet-5-5), `anthropic/claude-sonnet-5-5`, через [Anthropic Messages](https://proxyapi.ru/docs/messages) (`/messages`). В этой версии задания **Claude Sonnet 5.5 используется вместо Claude Sonnet 4.5**, указанной в материалах преподавателя. Автоматической подмены моделей нет.
 
 ## Запуск
 
@@ -24,7 +24,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 
 - 12 000 байт UTF‑8 с накладными расходами на сообщения — лимит передаваемого контекста приложения, **не** подсчёт токенов. Убираются целые старые пары; слишком длинный новый ввод отклоняется. Системная инструкция неизменна. На диске остаётся история, не помещённая в запрос.
 - Chat: `max_completion_tokens=128`; Thinking: `max_tokens=1024` суммарно, `thinking.type=adaptive` и `output_config.effort=low` по [документации Anthropic](https://platform.claude.com/cookbook/extended-thinking-extended-thinking). `low` — настройка, не счётчик; на простом вопросе модель может пропустить рассуждение. Нет автоматических повторов, инструментов или стриминга. После таймаута запрос мог быть обработан, не повторяйте его автоматически.
-- Показываются время клиента, входные/выходные токены из `usage`, число блоков thinking, отдельные reasoning-токены **только если пришли**, стоимость из `usage.cost_rub` или `X-Cost-Rub`, если доступна. Модельный ход размышлений не выводится и не сохраняется.
+- Показываются время клиента, входные/выходные токены из `usage`, число блоков thinking, отдельные reasoning-токены **только если ProxyAPI вернул отдельный счётчик** (иначе «нет данных», а не ноль; по числу блоков токены не вычисляются), стоимость из `usage.cost_rub` или `X-Cost-Rub`, если доступна. Модельный ход размышлений не выводится и не сохраняется.
 - Оценка двух коротких запросов с пустой историей — около **2,75 ₽** при условных 128 и 256 входных токенах и максимальном выходе по обоим запросам. Ставки за миллион входных/выходных: GPT‑4.1 mini 104/413 ₽, Sonnet 5.5 500/2500 ₽. Это ориентир, не гарантированный предел. Списание зависит от [фактического потребления](https://proxyapi.ru/docs/cost-of-request), доступность запроса — также от предварительной оценки баланса и лимитов ключа. Ничего не пополнять и не отправлять для живой проверки без разрешения.
 
 ## Проверки
